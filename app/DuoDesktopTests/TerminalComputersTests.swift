@@ -142,7 +142,13 @@ final class TerminalComputersTests: XCTestCase {
     func testListWords() {
         XCTAssertEqual(ListWords.title, "Computers")
         XCTAssertTrue(ListWords.footer.contains("Tap ⓘ for its settings."))
-        #if DUO_JETKVM
+        #if DUO_RDP && DUO_JETKVM
+        XCTAssertEqual(ListWords.emptyDescription,
+                       "Add a Mac running Glass Act Host for Duo Desktop, a computer you reach over SSH, a Windows PC with Remote Desktop, or a computer with a KVM.")
+        #elseif DUO_RDP
+        XCTAssertEqual(ListWords.emptyDescription,
+                       "Add a Mac running Glass Act Host for Duo Desktop, a computer you reach over SSH, or a Windows PC with Remote Desktop.")
+        #elseif DUO_JETKVM
         XCTAssertEqual(ListWords.emptyDescription,
                        "Add a Mac running Glass Act Host for Duo Desktop, a computer you reach over SSH, or a computer with a KVM.")
         #else

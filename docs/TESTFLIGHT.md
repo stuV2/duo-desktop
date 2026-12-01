@@ -10,6 +10,11 @@ App ID: `6839305832`. [App Store Connect record](https://appstoreconnect.apple.c
 Includes Mac screen sharing, SSH Terminal, Windows RDP, and JetKVM.
 iCloud sync and unfinished basic VNC are off by default.
 
+Build 0.1 (2) includes upstream through `8249be0` (upstream build 97):
+reduced idle rendering, Mac Input and Emoji shortcuts, the refreshed icon,
+and KVM web consoles alongside JetKVM. Our build numbers are independent
+of upstream's. The new CloudKit `kvm` field is not needed with sync disabled.
+
 ## Build
 
 Install Xcode 27.2, XcodeGen, CMake, and Rust via rustup. Set a Rust default

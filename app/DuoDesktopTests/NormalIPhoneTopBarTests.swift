@@ -131,6 +131,7 @@ final class NormalIPhoneTopBarTests: XCTestCase {
     func testTitleNeverOverlapsBackOrViews() async throws {
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let width = scene.screen.bounds.width
+        try TopRowTests.needsScreen(atLeast: width, scene)
         guard width < 500 else { throw XCTSkip("needs a normal iPhone simulator (screen \(width) pt)") }
         var ran = 0
         for kind in Kind.allCases {
