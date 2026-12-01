@@ -249,7 +249,7 @@ enum ListWords {
         var ways = ["a Mac running Glass Act Host for Duo Desktop"]
         if WayIn.inThisBuild.contains(.terminal) { ways.append("a computer you reach over SSH") }
         if RDPScreen.inThisBuild { ways.append("a Windows PC with Remote Desktop") }
-        if WayIn.inThisBuild.contains(.jetkvm) { ways.append("a computer with a JetKVM") }
+        if WayIn.inThisBuild.contains(.jetkvm) { ways.append("a computer with a KVM") }
         let list = ways.count > 1 ? ways.dropLast().joined(separator: ", ") + ", or " + ways.last! : ways[0]
         return "Add \(list)."
     }
@@ -471,8 +471,15 @@ struct SessionScreen: View {
                                parts: parts, directTouch: true, followPointer: !wide && (view == .centred || normalPhone),
                                typingVisibleHeight: wide && model.keyboardRules.up ? horizontal.panelTop : nil,
                                typingAimY: wide && model.keyboardRules.up ? model.typingAimY : nil,
+                               covered: PictureCover.covers(view, wide: wide),
                                onPinch: { step in pinchStep(step, wide: wide) })
                         .allowsHitTesting(model.flow.acceptsInput)
+                        // Heat: the Terminal or JetKVM view covers the picture: the Mac pauses the stream and the
+                        // picture view stops presenting; both come back the moment the picture shows again.
+                        .onChange(of: PictureCover.covers(view, wide: wide), initial: true) { _, covered in
+                            model.setPictureCovered(covered)
+                        }
+                        .onDisappear { model.setPictureCovered(false) }
                         // Not live: the last picture, dimmed, with a quiet status (or the failure and Try Again).
                         .overlay { if model.flow.showsHeldPicture { NotLiveOverlay(model: model) } }
                         // All Screens (M4): every screen over the picture; a tap chooses one, never a click on the Mac.
@@ -646,6 +653,11 @@ struct SessionScreen: View {
                 .modifier(SessionTopRow(model: model, title: model.mac?.name ?? "Mac", notice: model.hostNotice,
                                         hidden: wide,
                                         view: Binding(get: { view }, set: { new in
+                                            // A web console KVM opens on its own screen, not in this one.
+                                            if new.isJetKVM, let e = model.webConsole {
+                                                ComputerNav.shared.open(e, in: .jetkvm)
+                                                return
+                                            }
                                             view = new
                                             model.openView = new
                                             model.storeView(new)
@@ -888,7 +900,7 @@ struct SessionTopRow: ViewModifier {
         if view == .terminal { return "Terminal" }
         #endif
         #if DUO_JETKVM
-        if view == .jetkvm { return "JetKVM" }
+        if view == .jetkvm { return "KVM" }
         #endif
         if let screen, !screen.isEmpty { return screen }
         return WayIn.screenSharing.label
@@ -1377,6 +1389,8 @@ private struct CanvasHost: UIViewRepresentable {
     var followPointer = false
     var typingVisibleHeight: CGFloat? = nil
     var typingAimY: CGFloat? = nil
+    /// Heat: the Terminal or JetKVM view covers the picture (`PictureCover`).
+    var covered = false
     var onPinch: ((PinchStep) -> Void)? = nil
 
     final class Coordinator { var generation = -1 }
@@ -1394,6 +1408,7 @@ private struct CanvasHost: UIViewRepresentable {
         v.typingVisibleHeight = typingVisibleHeight
         v.typingAimY = typingAimY
         v.onPinchStep = onPinch
+        v.pictureCovered = covered
         return v
     }
 
@@ -1403,6 +1418,7 @@ private struct CanvasHost: UIViewRepresentable {
         v.typingVisibleHeight = typingVisibleHeight
         v.typingAimY = typingAimY
         v.onPinchStep = onPinch
+        v.pictureCovered = covered
         v.attach(controller)
         v.follow(grid: grid, generation: generation, lastGeneration: &context.coordinator.generation)
     }
@@ -1432,7 +1448,7 @@ enum SessionView: String, CaseIterable, Identifiable {
         case .terminal: "Terminal"
         #endif
         #if DUO_JETKVM
-        case .jetkvm: "JetKVM"
+        case .jetkvm: "KVM"
         #endif
         }
     }
